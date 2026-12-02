@@ -23,7 +23,8 @@ Tout est enregistré automatiquement dans le navigateur. Le bouton **Exporter** 
    - **Peu d'équipes → championnat** : tout le monde joue contre tout le monde, avec une finale optionnelle entre les 2 premiers.
    - **Beaucoup d'équipes → poules + arbre final** : poules de 4 environ, les 2 premiers de chaque poule passent dans un tableau à élimination directe (les têtes de série reçoivent les exemptions, deux équipes d'une même poule ne se croisent pas au premier tour).
 3. **Matchs** : saisie des scores, classements calculés automatiquement (victoires, puis différence de buts, buts marqués, confrontation directe). Bouton **Forfait** pour appliquer la règle : *plus de 5 min de retard = match perdu*.
-4. **Arbre final** : aperçu de l'arbre dès le lancement, puis arbre réel avec saisie des scores jusqu'au vainqueur.
+4. **Aperçu avant lancement** : dès que les équipes sont inscrites, l'onglet Format compare les deux formats (nombre de matchs, matchs par équipe, durée, heure de fin selon la durée d'un match et le nombre de babyfoots) et affiche le calendrier ou les poules avec l'arbre final.
+5. **Arbre final** : aperçu de l'arbre dès le lancement, puis arbre réel avec saisie des scores jusqu'au vainqueur.
 
 ## Règles affichées
 

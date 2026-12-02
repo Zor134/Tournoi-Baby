@@ -122,3 +122,17 @@ tr.q td:first-child{box-shadow:inset 3px 0 0 var(--green)}
 .foot{text-align:center;color:var(--muted);font-size:13px;padding:20px;border-top:1px solid var(--line)}
 @media (max-width:600px){.top{position:static}h1{font-size:32px}.group-wrap{grid-template-columns:1fr}}
 @media print{.top .tabs,.foot,.btn,.actions,.bfoot{display:none!important}.top{position:static}}
+
+/* Aperçu des formats */
+.table-scroll{overflow-x:auto}
+table.compare td,table.compare th{padding:10px 8px;white-space:nowrap}
+table.compare tr.sel td{background:rgba(255,210,63,.1)}
+table.compare tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--yellow)}
+table.compare .sub{color:var(--muted);font-size:12px}
+.sched{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.sched-col{min-width:200px;display:flex;flex-direction:column;gap:6px}
+.pgroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.pgroup{display:flex;flex-direction:column;gap:6px;background:var(--navy);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mini{background:var(--navy);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600}
+.pgroup .mini{border:0;padding:2px 0;background:none}
+.mini span{color:var(--muted);font-weight:400;font-size:12px;margin:0 4px}

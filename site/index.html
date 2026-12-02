@@ -58,7 +58,10 @@
     <div class="card">
       <div class="row between">
         <h2>Équipes inscrites <span class="pill" id="team-count">0</span></h2>
-        <button class="btn ghost" type="button" id="clear-teams">Tout effacer</button>
+        <div class="row">
+          <button class="btn ghost" type="button" id="clear-teams">Tout effacer</button>
+          <button class="btn primary" type="button" data-tab="format">Voir l'aperçu du tournoi →</button>
+        </div>
       </div>
       <p class="hint" id="lock-msg" hidden>Le tournoi est lancé : les équipes sont verrouillées. Pour les modifier, recommence le tournoi dans l'onglet Format.</p>
       <ol class="teams" id="team-list"></ol>
@@ -92,6 +95,8 @@
         <label>Équipes par poule <input type="number" id="s-groupsize" min="3" max="6"></label>
         <label>Qualifiés par poule <input type="number" id="s-qualif" min="1" max="4"></label>
         <label>Buts pour gagner un match <input type="number" id="s-target" min="1" max="20"></label>
+        <label>Durée d'un match (min) <input type="number" id="s-dur" min="2" max="30"></label>
+        <label>Nombre de babyfoots <input type="number" id="s-tables" min="1" max="6"></label>
         <label class="check"><input type="checkbox" id="s-final"> Finale entre les 2 premiers (championnat)</label>
       </div>
 
@@ -101,6 +106,8 @@
       </div>
       <p class="hint" id="start-msg"></p>
     </div>
+
+    <div id="format-preview"></div>
 
     <div class="card">
       <h2>Sauvegarde</h2>

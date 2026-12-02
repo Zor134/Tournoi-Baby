@@ -4,7 +4,7 @@
 
   const KEY = 'tournoi-babyfoot-v1';
   const BYE = '__bye';
-  const DEFAULTS = { threshold: 6, groupSize: 4, qualif: 2, target: 10, final: true };
+  const DEFAULTS = { threshold: 6, groupSize: 4, qualif: 2, target: 10, final: true, dur: 8, tables: 1 };
 
   let state = load();
 
@@ -91,10 +91,10 @@
   const groupDone = (gi) => state.matches.filter((m) => m.g === gi).every((m) => result(m));
   const allGroupsDone = () => state.groups.length > 0 && state.groups.every((_, gi) => groupDone(gi));
 
-  function makeGroups(ids) {
+  function makeGroups(ids, random = true) {
     const k = Math.max(2, Math.round(ids.length / state.settings.groupSize));
     const groups = Array.from({ length: k }, (_, i) => ({ name: 'Poule ' + LETTERS[i], teams: [] }));
-    shuffle(ids).forEach((id, i) => groups[i % k].teams.push(id));
+    (random ? shuffle(ids) : ids).forEach((id, i) => groups[i % k].teams.push(id));
     return groups;
   }
 
@@ -123,11 +123,11 @@
     }
     return pairs;
   }
-  function seedsFromGroups(pick) {
-    const q = Math.min(state.settings.qualif, ...state.groups.map((g) => g.teams.length));
+  function seedsFromGroups(pick, groups = state.groups) {
+    const q = Math.min(state.settings.qualif, ...groups.map((g) => g.teams.length));
     const seeds = [];
     for (let r = 0; r < q; r++) {
-      const order = state.groups.map((_, gi) => gi);
+      const order = groups.map((_, gi) => gi);
       if (r % 2) order.reverse();
       order.forEach((gi) => seeds.push({ key: pick(gi, r), group: gi }));
     }
@@ -210,8 +210,8 @@
     const n = state.teams.length, s = state.settings, reco = recommended();
     const fmt = state.format || reco;
     document.querySelectorAll('input[name=fmt]').forEach((r) => { r.checked = r.value === fmt; r.disabled = state.started; });
-    $('#s-threshold').value = s.threshold; $('#s-groupsize').value = s.groupSize; $('#s-qualif').value = s.qualif; $('#s-target').value = s.target; $('#s-final').checked = s.final;
-    ['#s-threshold', '#s-groupsize', '#s-qualif', '#s-target', '#s-final'].forEach((id) => { $(id).disabled = state.started; });
+    $('#s-threshold').value = s.threshold; $('#s-groupsize').value = s.groupSize; $('#s-qualif').value = s.qualif; $('#s-target').value = s.target; $('#s-final').checked = s.final; $('#s-dur').value = s.dur; $('#s-tables').value = s.tables;
+    ['#s-threshold', '#s-groupsize', '#s-qualif', '#s-target', '#s-final', '#s-dur', '#s-tables'].forEach((id) => { $(id).disabled = state.started; });
     let txt;
     if (n < 2) txt = 'Ajoute au moins 2 équipes pour lancer le tournoi.';
     else if (reco === 'rr') txt = `Avec ${n} équipes, conseil : <strong>championnat</strong> (${n * (n - 1) / 2} matchs, chaque équipe en joue ${n - 1}).`;
@@ -222,6 +222,67 @@
     $('#format-reco').innerHTML = txt;
     $('#start').disabled = state.started || n < 2;
     $('#start-msg').textContent = state.started ? 'Tournoi en cours. Va dans l\'onglet « Matchs ».' : '';
+    renderPreview(fmt);
+  }
+
+  /* ---------- Aperçu avant lancement ---------- */
+  function planFormat(fmt) {
+    const ids = state.teams.map((t) => t.id), n = ids.length, s = state.settings;
+    if (n < 2) return null;
+    let groups, groupM, koM, perMin, perMax, qualifiers;
+    if (fmt === 'rr') {
+      groups = [{ name: 'Championnat', teams: ids }];
+      groupM = n * (n - 1) / 2; koM = s.final ? 1 : 0;
+      perMin = n - 1; perMax = n - 1 + koM; qualifiers = s.final ? 2 : 0;
+    } else {
+      if (n < 6) return { impossible: true };
+      groups = makeGroups(ids, false);
+      const sizes = groups.map((g) => g.teams.length);
+      groupM = sizes.reduce((a, x) => a + x * (x - 1) / 2, 0);
+      qualifiers = groups.length * Math.min(s.qualif, Math.min(...sizes));
+      koM = qualifiers - 1;
+      let P = 2; while (P < qualifiers) P *= 2;
+      perMin = Math.min(...sizes) - 1; perMax = Math.max(...sizes) - 1 + Math.log2(P);
+    }
+    const total = groupM + koM;
+    const minutes = Math.ceil(total / s.tables) * s.dur;
+    const endMin = 10 * 60 + minutes;
+    const end = `${Math.floor(endMin / 60)}h${String(endMin % 60).padStart(2, '0')}`;
+    return { groups, groupM, koM, total, perMin, perMax, qualifiers, minutes, end };
+  }
+
+  function renderPreview(fmt) {
+    const box = $('#format-preview');
+    if (state.started) { box.innerHTML = ''; return; }
+    if (state.teams.length < 2) { box.innerHTML = '<div class="card"><h2>Aperçu du tournoi</h2><p class="empty">Inscris au moins 2 équipes pour voir l\'aperçu.</p></div>'; return; }
+    const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`);
+    const row = (f, title) => {
+      const p = planFormat(f);
+      if (p.impossible) return `<tr class="${f === fmt ? 'sel' : ''}"><td class="tn"><strong>${title}</strong></td><td colspan="4">Il faut au moins 6 équipes</td></tr>`;
+      return `<tr class="${f === fmt ? 'sel' : ''}"><td class="tn"><strong>${title}</strong></td>
+        <td><strong>${p.total}</strong> <span class="sub">(${p.groupM}${p.koM ? ' + ' + p.koM + ' en finale' : ''})</span></td>
+        <td>${p.perMin === p.perMax ? p.perMin : p.perMin + ' à ' + p.perMax}</td><td>${dur(p.minutes)}</td><td><strong>≈ ${p.end}</strong></td></tr>`;
+    };
+    const s = state.settings;
+    let html = `<div class="card"><h2>Comparaison des formats</h2>
+      <p class="hint">Estimation avec des matchs de ${s.dur} min sur ${s.tables} babyfoot${s.tables > 1 ? 's' : ''}, début à 10h00. Change les réglages au-dessus pour voir l'effet.</p>
+      <div class="table-scroll"><table class="compare"><thead><tr><th class="tn">Format</th><th>Matchs au total</th><th>Matchs par équipe</th><th>Durée</th><th>Fin estimée</th></tr></thead>
+      <tbody>${row('rr', 'Championnat')}${row('groups', 'Poules + arbre')}</tbody></table></div></div>`;
+    const p = planFormat(fmt);
+    if (p && !p.impossible) {
+      html += `<div class="card"><h2>Aperçu : ${fmt === 'rr' ? 'championnat' : 'poules + arbre final'}</h2>`;
+      if (fmt === 'rr') {
+        const rounds = roundRobin(p.groups[0].teams);
+        html += `<p class="hint">${rounds.length} tours de matchs. Ordre définitif tiré au sort au lancement.</p>
+          <div class="sched">${rounds.map((pairs, r) => `<div class="sched-col"><div class="round-title">Tour ${r + 1}</div>${pairs.map(([a, b]) => `<div class="mini">${esc(teamName(a))} <span>vs</span> ${esc(teamName(b))}</div>`).join('')}</div>`).join('')}</div>`;
+      } else {
+        html += `<p class="hint">Répartition indicative : les poules seront tirées au sort au lancement. ${p.qualifiers} équipes qualifiées pour l'arbre.</p>
+          <div class="pgroups">${p.groups.map((g) => `<div class="pgroup"><div class="round-title">${esc(g.name)} · ${g.teams.length * (g.teams.length - 1) / 2} matchs</div>${g.teams.map((id) => `<div class="mini">${esc(teamName(id))}</div>`).join('')}</div>`).join('')}</div>`;
+      }
+      if (p.koM) html += `<h3>Arbre final</h3>${bracketHTML(previewBracket(fmt, p.groups), false)}`;
+      html += '</div>';
+    }
+    box.innerHTML = html;
   }
 
   function matchHTML(m) {
@@ -270,10 +331,10 @@
     v.innerHTML = html;
   }
 
-  function previewBracket() {
+  function previewBracket(fmt = state.format, groups = state.groups) {
     // aperçu avec des étiquettes « 1er Poule A », etc.
-    if (state.format === 'rr') return newBracket([[{ key: 'ph:1er du championnat' }, { key: 'ph:2e du championnat' }]]);
-    const seeds = seedsFromGroups((gi, r) => `ph:${r + 1}${r ? 'e' : 'er'} ${state.groups[gi].name}`);
+    if (fmt === 'rr') return newBracket([[{ key: 'ph:1er du championnat' }, { key: 'ph:2e du championnat' }]]);
+    const seeds = seedsFromGroups((gi, r) => `ph:${r + 1}${r ? 'e' : 'er'} ${groups[gi].name}`, groups);
     return newBracket(buildFirstRound(seeds));
   }
 
@@ -282,7 +343,14 @@
     if (!state.started) { v.innerHTML = '<div class="card"><p class="empty">Lance le tournoi pour voir l\'arbre.</p></div>'; return; }
     if (state.format === 'rr' && !state.settings.final) { v.innerHTML = '<div class="card"><p class="empty">Format championnat sans finale : le classement de l\'onglet « Matchs » désigne le vainqueur.</p></div>'; return; }
     const live = !!state.bracket;
-    const br = state.bracket || previewBracket();
+    const c = champion();
+    const head = live
+      ? (c ? `<div class="champion"><div class="lbl">Vainqueur du tournoi</div><div class="who">${esc(teamName(c))}</div><div class="pl">Titre intra custom remporté !</div></div>` : '')
+      : '<div class="card"><p class="hint">Aperçu de l\'arbre : les équipes y seront placées automatiquement à la fin des ' + (state.format === 'rr' ? 'matchs du championnat' : 'poules') + '. Deux équipes d\'une même poule ne se croisent pas au premier tour.</p></div>';
+    v.innerHTML = `${head}<div class="card"><h2>Arbre final</h2>${bracketHTML(state.bracket || previewBracket(), live)}</div>`;
+  }
+
+  function bracketHTML(br, live) {
     const W = 250, GAP = 60, H = 120, S = H + 22, TOP = 30;
     const R = br.rounds.length, n0 = br.rounds[0].length;
     const width = R * W + (R - 1) * GAP, height = TOP + n0 * S;
@@ -319,12 +387,8 @@
         }
       });
     }
-    const c = champion();
-    const head = live
-      ? (c ? `<div class="champion"><div class="lbl">Vainqueur du tournoi</div><div class="who">${esc(teamName(c))}</div><div class="pl">Titre intra custom remporté !</div></div>` : '')
-      : '<div class="card"><p class="hint">Aperçu de l\'arbre : les équipes y seront placées automatiquement à la fin des ' + (state.format === 'rr' ? 'matchs du championnat' : 'poules') + '. Deux équipes d\'une même poule ne se croisent pas au premier tour.</p></div>';
-    v.innerHTML = `${head}<div class="card"><h2>Arbre final</h2><div class="bracket-scroll"><div class="bracket" style="width:${width}px;height:${height}px">
-      <svg class="lines" width="${width}" height="${height}" aria-hidden="true"><g fill="none" stroke="#3B5072" stroke-width="2">${lines}</g></svg>${html}</div></div></div>`;
+    return `<div class="bracket-scroll"><div class="bracket" style="width:${width}px;height:${height}px">
+      <svg class="lines" width="${width}" height="${height}" aria-hidden="true"><g fill="none" stroke="#3B5072" stroke-width="2">${lines}</g></svg>${html}</div></div>`;
   }
 
   /* ---------- Actions ---------- */
@@ -465,6 +529,7 @@
   });
   bindNum('#s-threshold', 'threshold', 3, 12); bindNum('#s-groupsize', 'groupSize', 3, 6);
   bindNum('#s-qualif', 'qualif', 1, 4); bindNum('#s-target', 'target', 1, 20);
+  bindNum('#s-dur', 'dur', 2, 30); bindNum('#s-tables', 'tables', 1, 6);
   $('#s-final').addEventListener('change', (e) => { state.settings.final = e.target.checked; commit(); });
 
   $('#import').addEventListener('change', (e) => {
