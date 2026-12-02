@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tournoi de babyfoot – Gestion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="stripe"><span></span><span></span></div>
+  <div class="top-inner">
+    <div>
+      <p class="kicker">Tournoi de l'école · Samedi 12 décembre · 10h00</p>
+      <h1>Tournoi de <span class="red">babyfoot</span></h1>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" class="tab" data-tab="equipes">1. Équipes</button>
+    <button type="button" class="tab" data-tab="format">2. Format</button>
+    <button type="button" class="tab" data-tab="matchs">3. Matchs</button>
+    <button type="button" class="tab" data-tab="arbre">4. Arbre final</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ÉQUIPES -->
+  <section id="tab-equipes" class="panel">
+    <div class="grid2">
+      <div class="card">
+        <h2>Ajouter une équipe</h2>
+        <form id="team-form" autocomplete="off">
+          <label>Joueur 1<input id="p1" required placeholder="Prénom"></label>
+          <label>Joueur 2<input id="p2" required placeholder="Prénom"></label>
+          <label>Nom d'équipe <small>(facultatif)</small><input id="tname" placeholder="ex. Les Gamelleurs"></label>
+          <button class="btn primary" type="submit">Ajouter l'équipe</button>
+          <p class="hint">Astuce : tape les deux prénoms puis Entrée, le curseur revient sur « Joueur 1 ».</p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Ajout rapide</h2>
+        <p class="hint">Une équipe par ligne : <code>Joueur1 / Joueur2</code> ou <code>Nom : Joueur1 / Joueur2</code></p>
+        <textarea id="bulk" rows="5" placeholder="Lucas / Inès&#10;Les Pros : Adam / Léa"></textarea>
+        <div class="row">
+          <button class="btn" type="button" id="bulk-add">Ajouter ces équipes</button>
+        </div>
+        <h3>Tirage au sort des binômes</h3>
+        <p class="hint">Colle la liste des joueurs inscrits seuls (un par ligne ou séparés par des virgules) : ils seront mis par deux au hasard.</p>
+        <textarea id="solo" rows="4" placeholder="Hugo, Sarah, Nathan, Jade"></textarea>
+        <div class="row">
+          <button class="btn" type="button" id="draw">Former les équipes au hasard</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>Équipes inscrites <span class="pill" id="team-count">0</span></h2>
+        <button class="btn ghost" type="button" id="clear-teams">Tout effacer</button>
+      </div>
+      <p class="hint" id="lock-msg" hidden>Le tournoi est lancé : les équipes sont verrouillées. Pour les modifier, recommence le tournoi dans l'onglet Format.</p>
+      <ol class="teams" id="team-list"></ol>
+    </div>
+  </section>
+
+  <!-- FORMAT -->
+  <section id="tab-format" class="panel" hidden>
+    <div class="card">
+      <h2>Choix du format</h2>
+      <p id="format-reco" class="reco"></p>
+      <div class="formats">
+        <label class="fmt">
+          <input type="radio" name="fmt" value="rr">
+          <span class="fmt-box">
+            <strong>Championnat</strong>
+            <span>Tout le monde joue contre tout le monde. Le classement désigne le vainqueur, avec en option une finale entre les 2 premiers.</span>
+          </span>
+        </label>
+        <label class="fmt">
+          <input type="radio" name="fmt" value="groups">
+          <span class="fmt-box">
+            <strong>Poules + arbre final</strong>
+            <span>Les équipes sont réparties en poules. Les meilleures de chaque poule passent dans un tableau à élimination directe.</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="settings">
+        <label>Championnat jusqu'à <input type="number" id="s-threshold" min="3" max="12"> équipes</label>
+        <label>Équipes par poule <input type="number" id="s-groupsize" min="3" max="6"></label>
+        <label>Qualifiés par poule <input type="number" id="s-qualif" min="1" max="4"></label>
+        <label>Buts pour gagner un match <input type="number" id="s-target" min="1" max="20"></label>
+        <label class="check"><input type="checkbox" id="s-final"> Finale entre les 2 premiers (championnat)</label>
+      </div>
+
+      <div class="row">
+        <button class="btn primary" type="button" id="start">Lancer le tournoi</button>
+        <button class="btn ghost" type="button" id="reset">Recommencer le tournoi</button>
+      </div>
+      <p class="hint" id="start-msg"></p>
+    </div>
+
+    <div class="card">
+      <h2>Sauvegarde</h2>
+      <p class="hint">Tout est enregistré automatiquement dans ce navigateur. Tu peux aussi exporter un fichier pour changer d'ordinateur.</p>
+      <div class="row">
+        <button class="btn" type="button" id="export">Exporter (.json)</button>
+        <label class="btn">Importer<input type="file" id="import" accept=".json,application/json" hidden></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- MATCHS -->
+  <section id="tab-matchs" class="panel" hidden>
+    <div id="matches-view"></div>
+  </section>
+
+  <!-- ARBRE -->
+  <section id="tab-arbre" class="panel" hidden>
+    <div id="bracket-view"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  Rappel : plus de 5 min de retard = match perdu (bouton « Forfait » sur chaque match).
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
